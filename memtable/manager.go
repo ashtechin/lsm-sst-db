@@ -93,3 +93,16 @@ func (mgr *Manager) CompleteFlush(flushedID uint64) {
 		mgr.immutable = nil
 	}
 }
+
+// Close forces a rotation so the engine can flush the final active memtable.
+func (mgr *Manager) Close() *Memtable {
+	mgr.mu.Lock()
+	defer mgr.mu.Unlock()
+
+	// Only rotate if there's actual data to save
+	if mgr.active.SizeBytes() > 0 {
+		mgr.rotate()
+	}
+
+	return mgr.immutable
+}
